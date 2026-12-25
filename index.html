@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bottlepost — The Night the City Forgot</title>
+<meta name="description" content="A short interactive puzzle story. Collect the sounds a city lost overnight, and decide which one to give back first.">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--ink:#eef2ff;--muted:#aab6d8;--gold:#ffd98a;--gold2:#ffb85c;--panel:rgba(16,22,44,.78);--line:rgba(255,217,138,.35)}
+  body{font-family:Georgia,'Times New Roman',serif;background:#070b1d;color:var(--ink);min-height:100vh;overflow-x:hidden}
+  .sky{position:fixed;inset:0;background:radial-gradient(900px 500px at 80% -10%,#2b3a7a 0%,transparent 60%),radial-gradient(700px 420px at 10% 110%,#3a2a5e 0%,transparent 55%),linear-gradient(180deg,#070b1d,#0d1430 55%,#131b3d);z-index:-2}
+  .stars{position:fixed;inset:0;z-index:-1;opacity:.8}
+  .star{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;animation:tw 3s infinite ease-in-out}
+  @keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}
+  .moon{position:fixed;top:42px;right:6vw;width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 38% 35%,#fffbe9,#f3e3b3 60%,#e2c98d);box-shadow:0 0 60px 18px rgba(255,230,170,.25);z-index:-1}
+  .city{position:fixed;left:0;right:0;bottom:0;height:150px;z-index:-1;display:flex;align-items:flex-end;gap:4px;padding:0 6px;opacity:.9}
+  .bld{flex:1;background:linear-gradient(180deg,#111a3d,#0a1028);border-top:2px solid rgba(255,217,138,.18);position:relative}
+  .bld i{position:absolute;width:5px;height:7px;background:var(--gold);opacity:.0}
+  .bld i.on{opacity:.85;box-shadow:0 0 8px var(--gold2)}
+  main{max-width:860px;margin:0 auto;padding:44px 20px 190px}
+  header{text-align:center;margin-bottom:26px}
+  .kicker{letter-spacing:.35em;text-transform:uppercase;font-size:11px;color:var(--gold);font-family:Arial,sans-serif}
+  h1{font-size:clamp(38px,7vw,64px);font-weight:normal;margin:10px 0 6px;text-shadow:0 4px 30px rgba(0,0,0,.6)}
+  .sub{color:var(--muted);font-style:italic;font-size:17px}
+  .hud{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:22px 0 14px;font-family:Arial,sans-serif;font-size:13px;color:var(--muted)}
+  .bottles{display:flex;gap:8px}
+  .bottle{width:26px;height:38px;border:2px solid rgba(255,255,255,.35);border-radius:6px 6px 9px 9px;position:relative;overflow:hidden;background:rgba(255,255,255,.05)}
+  .bottle:before{content:"";position:absolute;top:-2px;left:50%;transform:translateX(-50%);width:10px;height:6px;background:rgba(255,255,255,.35);border-radius:2px}
+  .bottle .fill{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(180deg,var(--gold),var(--gold2));transition:height .8s ease;box-shadow:0 0 18px var(--gold2)}
+  .bottle.full .fill{height:78%}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:30px 30px 26px;backdrop-filter:blur(8px);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+  .place{font-family:Arial,sans-serif;letter-spacing:.25em;text-transform:uppercase;font-size:11px;color:var(--gold);margin-bottom:12px}
+  .story{font-size:19px;line-height:1.75;min-height:118px}
+  .story em{color:var(--gold)}
+  .pads{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0 8px}
+  .pad{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);border-radius:14px;padding:18px 6px 14px;cursor:pointer;font-family:Arial,sans-serif;transition:all .15s}
+  .pad .icon{font-size:26px;display:block;margin-bottom:6px}
+  .pad .name{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .pad:hover{border-color:var(--gold);transform:translateY(-2px)}
+  .pad.lit{background:radial-gradient(circle at 50% 35%,rgba(255,217,138,.95),rgba(255,184,92,.55));color:#2a1c05;box-shadow:0 0 34px rgba(255,184,92,.75)}
+  .pad.lit .name{color:#5a3d08}
+  .pad:disabled{opacity:.55;cursor:default;transform:none}
+  .status{font-family:Arial,sans-serif;font-size:14px;color:var(--muted);min-height:22px;margin-top:12px;text-align:center}
+  .status.good{color:var(--gold)}
+  .actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+  button.btn{font-family:Arial,sans-serif;font-size:15px;padding:13px 26px;border-radius:999px;border:1px solid var(--gold);background:linear-gradient(180deg,var(--gold),var(--gold2));color:#2a1c05;cursor:pointer;font-weight:bold}
+  button.btn.ghost{background:transparent;color:var(--gold)}
+  button.btn:hover{filter:brightness(1.07)}
+  .choices{display:grid;gap:12px;margin-top:22px}
+  .choice{text-align:left;font-family:Georgia,serif;font-size:17px;line-height:1.5;padding:16px 20px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);cursor:pointer}
+  .choice:hover{border-color:var(--gold);background:rgba(255,217,138,.08)}
+  footer{text-align:center;color:var(--muted);font-family:Arial,sans-serif;font-size:12px;margin-top:26px;line-height:1.7}
+  .hidden{display:none!important}
+  @media(max-width:560px){.pads{grid-template-columns:repeat(2,1fr)}.card{padding:22px}.story{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="sky"></div><div class="stars" id="stars"></div><div class="moon"></div><div class="city" id="city"></div>
+<main>
+  <header>
+    <div class="kicker">An interactive puzzle story</div>
+    <h1>Bottlepost</h1>
+    <div class="sub">The night the city forgot its sounds</div>
+  </header>
+
+  <div class="hud">
+    <div id="hudPlace">Before dawn</div>
+    <div class="bottles" id="bottles" aria-label="Collected sounds"></div>
+    <div id="hudScore">Sounds kept: 0 / 5</div>
+  </div>
+
+  <section class="card">
+    <div class="place" id="place">The last hour of night</div>
+    <p class="story" id="story"></p>
+
+    <div class="pads hidden" id="pads"></div>
+    <div class="status" id="status" aria-live="polite"></div>
+    <div class="choices hidden" id="choices"></div>
+
+    <div class="actions">
+      <button class="btn" id="mainBtn">Begin the round</button>
+      <button class="btn ghost hidden" id="listenBtn">Listen again</button>
+    </div>
+  </section>
+
+  <footer>
+    Headphones recommended · About 5 minutes · Your choices change the ending<br>
+    An original browser game created with AI assistance. All sounds are synthesized live — no audio files.
+  </footer>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+// scenery
+for(let i=0;i<110;i++){const s=document.createElement('div');s.className='star';s.style.left=Math.random()*100+'vw';s.style.top=Math.random()*55+'vh';s.style.animationDelay=(Math.random()*3)+'s';$('stars').appendChild(s);}
+for(let i=0;i<26;i++){const b=document.createElement('div');b.className='bld';const h=45+Math.random()*105;b.style.height=h+'px';for(let j=0;j<14;j++){const w=document.createElement('i');w.style.left=(8+Math.random()*78)+'%';w.style.top=(10+Math.random()*78)+'%';if(Math.random()<.45)w.className='on';b.appendChild(w);}$('city').appendChild(b);}
+for(let i=0;i<5;i++){const b=document.createElement('div');b.className='bottle';b.innerHTML='<div class="fill"></div>';$('bottles').appendChild(b);}
+
+// audio: four city sounds, synthesized
+let AC=null;
+function audio(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC;}
+function tone(freq,t0,dur,type='sine',gain=.16){
+  const ac=audio(),o=ac.createOscillator(),g=ac.createGain();
+  o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(gain,t0+.02);
+  g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+  o.connect(g).connect(ac.destination);o.start(t0);o.stop(t0+dur+.05);
+}
+const SOUNDS=[
+ {id:'bell',icon:'🔔',name:'Shop bell',play(){const t=audio().currentTime;tone(1568,t,1.1,'sine',.14);tone(2093,t,.7,'sine',.06);}},
+ {id:'bird',icon:'🐦',name:'First bird',play(){const t=audio().currentTime;[2637,3136,2637].forEach((f,i)=>tone(f,t+i*.13,.16,'sine',.1));}},
+ {id:'train',icon:'🚋',name:'Last tram',play(){const t=audio().currentTime;tone(392,t,.5,'triangle',.14);tone(523,t+.28,.6,'triangle',.14);}},
+ {id:'rain',icon:'🌧️',name:'Roof rain',play(){const ac=audio(),t=ac.currentTime;for(let i=0;i<14;i++)tone(900+Math.random()*1400,t+i*.05,.08,'sine',.035);}}
+];
+
+const LEVELS=[
+ {place:'District 1 · The shuttered bakery',hud:'District 1 of 5',
+  story:`At 4 a.m. the city went quiet — not asleep, <em>emptied</em>. You are the night keeper. Whatever sounds the city drops, you bottle before dawn, or they are gone for good.<br><br>Outside the shuttered bakery, one sound is still rolling in the gutter. Listen, then play it back exactly.`,
+  seq:['bell','bird','bell'],
+  win:`The bell lifts off the pavement like a soap bubble and settles into your bottle. Somewhere, a baker who retired ten years ago smiles in his sleep.`},
+ {place:'District 2 · The tram depot',hud:'District 2 of 5',
+  story:`The last tram never arrived. Its conductor stands by the empty track, holding a ticket punch, listening for a sound only he remembers.<br><br>“Play it back,” he says, “and I can finally go home.”`,
+  seq:['train','rain','train','bell'],
+  win:`Two notes, and the depot lights sigh off one by one. The conductor tips his cap to you and walks into the morning that hasn't happened yet.`},
+ {place:'District 3 · The rooftop garden',hud:'District 3 of 5',
+  story:`On the roof, an old woman waters tomatoes that ripen only when it rains. Tonight the clouds are full and silent.<br><br>“The rain forgot the way down,” she says. “Remind it.”`,
+  seq:['rain','bird','rain','train','rain'],
+  win:`The first drops arrive one by one, then all at once. The tomatoes blush. The old woman laughs — a sound you are careful <em>not</em> to bottle. Some sounds belong to their owners.`},
+ {place:'District 4 · The river stairs',hud:'District 4 of 5',
+  story:`Down by the river, a girl is teaching the water to sing back. Every sound you have collected tonight hums in your bag, wanting to join in.<br><br>“Careful,” she warns. “The river only repeats what it loves.”`,
+  seq:['bird','bell','train','bird','rain','bell'],
+  win:`The river repeats the whole phrase, then adds one note of its own. The girl claps. “See? It remembered you.”`},
+ {place:'District 5 · Your own street',hud:'District 5 of 5',
+  story:`The last lost sound is on your own doorstep. It is the one you have been avoiding all night: your mother's voice on an old phone line, saying <em>“come home when you can.”</em><br><br>Play it back — or let the dawn take it.`,
+  seq:['bell','train','bird','rain','bird','train','bell'],
+  win:`The voice settles into the bottle, warm as a held hand. It does not accuse. It never did.`}
+];
+
+let level=-1,kept=0,phase='intro',input=[],mistakes=0,choicesMade=[];
+const padsEl=$('pads');
+SOUNDS.forEach(s=>{
+  const b=document.createElement('button');b.className='pad';b.dataset.id=s.id;
+  b.innerHTML=`<span class="icon">${s.icon}</span><span class="name">${s.name}</span>`;
+  b.onclick=()=>press(s);padsEl.appendChild(b);
+});
+function setPads(enabled){document.querySelectorAll('.pad').forEach(p=>p.disabled=!enabled);}
+function light(id){const p=document.querySelector(`.pad[data-id="${id}"]`);p.classList.add('lit');setTimeout(()=>p.classList.remove('lit'),420);}
+function say(html){$('story').innerHTML=html;}
+function status(t,good){$('status').textContent=t;$('status').className='status'+(good?' good':'');}
+function updateHud(){
+  $('hudScore').textContent=`Sounds kept: ${kept} / 5`;
+  document.querySelectorAll('.bottle').forEach((b,i)=>b.classList.toggle('full',i<kept));
+}
+function playSeq(){
+  const seq=LEVELS[level].seq;phase='listen';input=[];setPads(false);
+  status('Listen…');$('listenBtn').classList.add('hidden');
+  seq.forEach((id,i)=>setTimeout(()=>{SOUNDS.find(s=>s.id===id).play();light(id);
+    if(i===seq.length-1)setTimeout(()=>{phase='play';setPads(true);status(`Your turn — play back ${seq.length} sounds.`);$('listenBtn').classList.remove('hidden');},650);
+  },700+i*720));
+}
+function press(s){
+  if(phase!=='play')return;
+  s.play();light(s.id);input.push(s.id);
+  const seq=LEVELS[level].seq,idx=input.length-1;
+  if(s.id!==seq[idx]){
+    mistakes++;input=[];
+    status(mistakes<2?'That note scattered. Listen again, then retry.':'The sound is patient. So is the night. Listen again.');
+    setTimeout(playSeq,900);return;
+  }
+  if(input.length===seq.length){
+    phase='won';kept++;updateHud();setPads(false);$('listenBtn').classList.add('hidden');
+    say(LEVELS[level].win);status('Bottled. ✦',true);
+    const btn=$('mainBtn');btn.classList.remove('hidden');
+    btn.textContent=level<LEVELS.length-1?'Walk to the next district':'Face the dawn';
+  }else status(`${input.length} of ${seq.length}…`);
+}
+function startLevel(){
+  level++;const L=LEVELS[level];
+  $('place').textContent=L.place;$('hudPlace').textContent=L.hud;
+  say(L.story);status('');padsEl.classList.remove('hidden');
+  $('mainBtn').classList.add('hidden');setPads(false);
+  setTimeout(playSeq,1400);
+}
+function dawn(){
+  phase='choice';padsEl.classList.add('hidden');$('mainBtn').classList.add('hidden');
+  $('place').textContent='Dawn';$('hudPlace').textContent='Dawn';
+  say(`Five bottles glow in your bag. The city is waking up mute — trams without bells, roofs without rain, a girl by a river who cannot hear it sing.<br><br>You can open every bottle at once, and the city gets its voice back. Or keep one. Keepers have done it before. Nobody would know.<br><br><em>Which sound do you give back first?</em>`);
+  const opts=[
+    ['🔔 The shop bell','Open the bell first. Let the smallest door in the city announce: we are open, we are still here.'],
+    ['🐦 The first bird','Open the bird first. Let the sky start the conversation, the way it always has.'],
+    ['📞 Your mother’s voice','Open the last bottle first — and dial. Some sounds were never the city’s. They were yours.'],
+    ['🌙 Keep them all','Keep every bottle sealed. A silent city, and five glowing secrets in your bag.']
+  ];
+  const box=$('choices');box.innerHTML='';box.classList.remove('hidden');
+  opts.forEach(([label,desc],i)=>{
+    const b=document.createElement('button');b.className='choice';
+    b.innerHTML=`<strong>${label}</strong><br>${desc}`;
+    b.onclick=()=>ending(i);box.appendChild(b);
+  });
+}
+function ending(i){
+  $('choices').classList.add('hidden');
+  const ends=[
+   `You open the bell. It rings once — and every shutter on the street answers. Then the bird, the tram, the rain, the river, in a rising wave of ordinary music.<br><br>Last, you open your mother's voice, and it doesn't fade. It just becomes a phone call you finally make.<br><br><em>Ending: The city, reopened.</em>`,
+   `You open the bird. One note, and ten thousand windows light up to listen. The rest follow like a tide coming in: bell, tram, rain, river.<br><br>On your doorstep, you open the last bottle and hear it clearly at last: not <em>come home</em> as a debt — as a door left unlocked.<br><br><em>Ending: First light, first song.</em>`,
+   `You open your mother's voice before all the others, and you dial before the echo fades. She answers on the second ring, unsurprised, as if you had only stepped out for bread.<br><br>Behind you, unopened bottles hum — then, one by one, they open themselves. Some cities can wait. This call couldn't.<br><br><em>Ending: The keeper, kept.</em>`,
+   `You keep them. The city wakes to a strange, gentle silence, and people start looking at each other more, since they cannot overhear.<br><br>Your bag glows at night. Sometimes, on your own street, one bottle hums a voice saying <em>come home when you can</em> — and you walk a little faster, but you do not open it. Not yet.<br><br><em>Ending: The quiet keeper.</em>`];
+  say(ends[i]);
+  status(`Sounds kept: ${kept}/5 · Wrong notes: ${mistakes} · ${mistakes===0?'A flawless round. The city owes you breakfast.':'The city thanks you anyway.'}`,true);
+  const btn=$('mainBtn');btn.classList.remove('hidden');btn.textContent='Play again';
+  btn.onclick=()=>location.reload();
+}
+$('mainBtn').onclick=()=>{
+  audio();
+  if(phase==='intro'){phase='go';startLevel();}
+  else if(phase==='won'){level<LEVELS.length-1?startLevel():dawn();}
+};
+$('listenBtn').onclick=()=>{if(phase==='play')playSeq();};
+say(`Every city loses a few sounds each night. A bell here, a bird there. Most people never notice.<br><br>You notice. You are the keeper, and tonight the city has lost <em>five</em> — including one you have been avoiding for years.<br><br>Listen to each lost sound. Play it back. Bottle it before dawn.`);
+updateHud();
+</script>
+</body>
+</html>
